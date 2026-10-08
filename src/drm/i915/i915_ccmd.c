@@ -569,9 +569,10 @@ i915_ccmd_gem_execbuffer2(struct drm_context *dctx, struct vdrm_ccmd_req *hdr)
    exec.flags = req->flags;
 
    if (!req->context_id || req->context_id > 8) {
-      drm_err("invalid context_id");
+      drm_err("invalid context_id %u", (uint32_t)req->context_id);
+      rsp->ret = EINVAL;
       free(payload);
-      return -EINVAL;
+      return 0;
    }
 
    int ring_idx = 1 + (exec.flags & I915_EXEC_RING_MASK);
@@ -588,8 +589,10 @@ i915_ccmd_gem_execbuffer2(struct drm_context *dctx, struct vdrm_ccmd_req *hdr)
       ring_idx += (req->context_id - 1) * 8;
 
    if (ring_idx >= (int)ARRAY_SIZE(ictx->timelines)) {
+      drm_err("invalid ring_idx %d", ring_idx);
+      rsp->ret = EINVAL;
       free(payload);
-      return -EINVAL;
+      return 0;
    }
 
    if (!ictx->timelines[ring_idx]) {
