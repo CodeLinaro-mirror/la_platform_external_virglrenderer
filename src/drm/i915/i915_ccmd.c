@@ -568,7 +568,8 @@ i915_ccmd_gem_execbuffer2(struct drm_context *dctx, struct vdrm_ccmd_req *hdr)
    exec.batch_len = req->batch_len;
    exec.flags = req->flags;
 
-   if (!req->context_id || req->context_id > 8) {
+   if (!req->context_id ||
+       (hdr->cmd == I915_CCMD_GEM_EXECBUFFER2_V2 && req->context_id > 8)) {
       drm_err("invalid context_id %u", (uint32_t)req->context_id);
       rsp->ret = EINVAL;
       free(payload);
