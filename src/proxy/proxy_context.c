@@ -497,13 +497,13 @@ proxy_context_attach_resource(struct virgl_context *base, struct virgl_resource 
       .fd_type = res_fd_type,
       .size = res_size,
    };
-   if (!proxy_socket_send_request_with_fds(&ctx->socket, &req, sizeof(req), &res_fd, 1))
+   if (proxy_socket_send_request_with_fds(&ctx->socket, &req, sizeof(req), &res_fd, 1))
+      proxy_context_resource_add(ctx, res_id);
+   else
       proxy_log("failed to attach res %d", res_id);
 
    if (res_fd >= 0 && close_res_fd)
       close(res_fd);
-
-   proxy_context_resource_add(ctx, res_id);
 }
 
 static void
