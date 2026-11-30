@@ -69,6 +69,12 @@ proxy_socket_fini(struct proxy_socket *socket)
    close(socket->fd);
 }
 
+void
+proxy_socket_shutdown(struct proxy_socket *socket)
+{
+   shutdown(socket->fd, SHUT_RDWR);
+}
+
 bool
 proxy_socket_is_connected(const struct proxy_socket *socket)
 {

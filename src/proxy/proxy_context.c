@@ -290,6 +290,7 @@ proxy_context_submit_cmd(struct virgl_context *base, const void *buffer, size_t 
    if (size > inlined) {
       if (!proxy_socket_send_request(&ctx->socket, (const char *)buffer + inlined,
                                      size - inlined)) {
+         proxy_socket_shutdown(&ctx->socket);
          proxy_log("failed to submit large cmd buffer");
          return -1;
       }
