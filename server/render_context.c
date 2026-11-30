@@ -94,7 +94,7 @@ render_context_dispatch_import_resource(struct render_context *ctx,
    const struct render_context_op_import_resource_request *req =
       &request->import_resource;
    return render_state_import_resource(ctx->ctx_id, req->res_id, req->fd_type, fds[0],
-                                       req->size);
+                                       NULL, req->size);
 }
 
 static bool
@@ -108,13 +108,16 @@ render_context_dispatch_create_resource(struct render_context *ctx,
    struct render_context_op_create_resource_reply reply = {
       .fd_type = VIRGL_RESOURCE_FD_INVALID,
    };
-   int res_fd;
-   bool ok = render_state_create_resource(ctx->ctx_id, req->res_id, req->blob_id,
-                                          req->blob_size, req->blob_flags, &reply.fd_type,
-                                          &res_fd, &reply.map_info, &reply.vulkan_info);
+   int res_fd = -1;
+   struct AHardwareBuffer *ahb = NULL;
+   bool ok = render_state_create_resource(
+      ctx->ctx_id, req->res_id, req->blob_id, req->blob_size, req->blob_flags,
+      &reply.fd_type, &res_fd, &ahb, &reply.map_info, &reply.vulkan_info);
    if (!ok)
       return render_socket_send_reply(&ctx->socket, &reply, sizeof(reply));
 
+   assert(!ahb);
+   assert(reply.fd_type != VIRGL_RESOURCE_FD_INVALID && res_fd >= 0);
    ok =
       render_socket_send_reply_with_fds(&ctx->socket, &reply, sizeof(reply), &res_fd, 1);
    close(res_fd);
