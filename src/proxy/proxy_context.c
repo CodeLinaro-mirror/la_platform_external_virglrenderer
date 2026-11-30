@@ -338,6 +338,17 @@ add_required_seals_to_fd(int fd)
 #endif
 }
 
+static void
+proxy_context_destroy_resource(struct proxy_context *ctx, uint32_t res_id)
+{
+   const struct render_context_op_destroy_resource_request req = {
+      .header.op = RENDER_CONTEXT_OP_DESTROY_RESOURCE,
+      .res_id = res_id,
+   };
+   if (!proxy_socket_send_request(&ctx->socket, &req, sizeof(req)))
+      proxy_log("failed to destroy res %d", res_id);
+}
+
 static int
 proxy_context_get_blob(struct virgl_context *base,
                        uint32_t res_id,
@@ -399,6 +410,7 @@ proxy_context_get_blob(struct virgl_context *base,
    if (!reply_fd_valid) {
       proxy_log("invalid fd type %d for blob %" PRIu64, reply.fd_type, blob_id);
       close(reply_fd);
+      proxy_context_destroy_resource(ctx, res_id);
       return -1;
    }
 
@@ -436,13 +448,7 @@ proxy_context_detach_resource(struct virgl_context *base, struct virgl_resource 
    if (!proxy_context_resource_find(ctx, res_id))
       return;
 
-   const struct render_context_op_destroy_resource_request req = {
-      .header.op = RENDER_CONTEXT_OP_DESTROY_RESOURCE,
-      .res_id = res_id,
-   };
-   if (!proxy_socket_send_request(&ctx->socket, &req, sizeof(req)))
-      proxy_log("failed to detach res %d", res_id);
-
+   proxy_context_destroy_resource(ctx, res_id);
    proxy_context_resource_remove(ctx, res_id);
 }
 
