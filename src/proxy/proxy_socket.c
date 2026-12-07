@@ -255,7 +255,7 @@ proxy_socket_receive_reply_internal(struct proxy_socket *socket,
    }
 
    if (!proxy_socket_recvmsg(socket, &msg))
-      return false;
+      goto fail_shutdown;
 
    if (max_fd_count) {
       int received_fd_count;
@@ -266,7 +266,7 @@ proxy_socket_receive_reply_internal(struct proxy_socket *socket,
          for (int i = 0; i < received_fd_count; i++)
             close(received_fds[i]);
 
-         return false;
+         goto fail_shutdown;
       }
 
       if (received_fd_count)
@@ -277,6 +277,10 @@ proxy_socket_receive_reply_internal(struct proxy_socket *socket,
    }
 
    return true;
+
+fail_shutdown:
+   proxy_socket_shutdown(socket);
+   return false;
 }
 
 bool
